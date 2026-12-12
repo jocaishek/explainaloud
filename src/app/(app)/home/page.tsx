@@ -5,6 +5,12 @@ import type { SpeechMetrics } from "~/lib/speech-metrics";
 import { requireProfile } from "~/lib/supabase/server";
 import { TopicGrid } from "../topic-grid";
 import {
+  type ActivityDay,
+  ActivityGrid,
+  monthStart,
+  todayIn,
+} from "./activity-grid";
+import {
   StatCard,
   StreakIcon,
   TonightForm,
@@ -60,6 +66,7 @@ export default async function DashboardPage() {
    * `markRecordingDay`), which is the same answer for everybody who has not
    * moved since signing up, and the better one for anybody who has. */
   const zone = profile.timezone ?? "UTC";
+  const today = todayIn(zone);
 
   const [
     { data: folders },
@@ -70,6 +77,7 @@ export default async function DashboardPage() {
     currentStreak,
     { data: week },
     { data: graded },
+    { data: activity },
   ] = await Promise.all([
     supabase
       .from("folders")
@@ -131,6 +139,15 @@ export default async function DashboardPage() {
           analyzed_at: string | null;
         }>
       >(),
+    // This month's recording days for the month grid. The same rows the
+    // streak is counted from, at most 31 of them.
+    supabase
+      .from("recording_days")
+      .select("day, sessions")
+      .eq("user_id", user.id)
+      .gte("day", monthStart(today))
+      .order("day", { ascending: true })
+      .returns<ActivityDay[]>(),
   ]);
 
   /* Unreliable recordings are dropped rather than drawn faintly.
@@ -331,9 +348,12 @@ export default async function DashboardPage() {
 
       <div
         data-rise=""
-        className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
+        className="grid gap-4 md:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]"
       >
-        <WeekCard week={weekDays} />
+        <div className="flex md:col-span-2 xl:col-span-1 [&>*]:flex-1">
+          <WeekCard week={weekDays} />
+        </div>
+        <ActivityGrid days={activity ?? []} today={today} />
         <UpNext items={upNext.slice(0, 3)} />
       </div>
 
