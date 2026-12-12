@@ -4,6 +4,7 @@ import { orchestrateExplanation } from "~/lib/ai/orchestrator";
 import { AiUnavailableError } from "~/lib/ai/provider";
 import type { GeneratedCourse } from "~/lib/ai/schemas";
 import type { SourceRow } from "~/lib/ai/sources";
+import { automatedRejected, isAutomated } from "~/lib/bot-check";
 
 /** What the grading pass reads: the budget's worth, plus how long the real
     document is, so the prompt can say truthfully that it was cut. */
@@ -89,6 +90,7 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ courseId: string }> },
 ) {
+  if (await isAutomated()) return automatedRejected();
   const { courseId } = await params;
 
   /* Claims, not `auth.getUser()`, and on this route the difference is

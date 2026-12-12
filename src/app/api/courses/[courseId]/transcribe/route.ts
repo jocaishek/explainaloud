@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { NoSpeechDetectedError, transcribeAudio } from "~/lib/ai/provider";
 import type { GeneratedCourse } from "~/lib/ai/schemas";
 import { transcriptionVocabulary } from "~/lib/ai/vocabulary";
+import { automatedRejected, isAutomated } from "~/lib/bot-check";
 import { claimApiCall, RATE_LIMITED_MESSAGE } from "~/lib/rate-limit";
 import { declaredLengthWithin } from "~/lib/request-size";
 import { speechMetrics } from "~/lib/speech-metrics";
@@ -24,6 +25,7 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ courseId: string }> },
 ) {
+  if (await isAutomated()) return automatedRejected();
   const { courseId } = await params;
   const supabase = await createClient();
   const {

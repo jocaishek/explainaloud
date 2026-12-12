@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { extractText } from "~/lib/ai/sources";
+import { automatedRejected, isAutomated } from "~/lib/bot-check";
 import { claimApiCall, RATE_LIMITED_MESSAGE } from "~/lib/rate-limit";
 import { declaredLengthWithin } from "~/lib/request-size";
 import { createClient } from "~/lib/supabase/server";
@@ -14,6 +15,7 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ courseId: string }> },
 ) {
+  if (await isAutomated()) return automatedRejected();
   const { courseId } = await params;
   const supabase = await createClient();
 

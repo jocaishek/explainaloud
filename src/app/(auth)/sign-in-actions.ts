@@ -2,6 +2,7 @@
 
 import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { env } from "~/env";
+import { isAutomated } from "~/lib/bot-check";
 import { createClient } from "~/lib/supabase/server";
 
 export type SignInResult = {
@@ -35,6 +36,10 @@ export async function signInWithIdentifier(
   identifier: string,
   password: string,
 ): Promise<SignInResult> {
+  // Same wording as any other refusal: a script learns nothing from it.
+  if (await isAutomated()) {
+    return { ok: false, error: REFUSED, needsVerification: false };
+  }
   const supabase = await createClient();
   const trimmed = identifier.trim();
 
