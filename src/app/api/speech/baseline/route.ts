@@ -4,6 +4,7 @@ import {
   NoSpeechDetectedError,
   transcribeAudio,
 } from "~/lib/ai/provider";
+import { automatedRejected, isAutomated } from "~/lib/bot-check";
 import { claimApiCall, RATE_LIMITED_MESSAGE } from "~/lib/rate-limit";
 import { MIN_SPEAKING_SECONDS, speechMetrics } from "~/lib/speech-metrics";
 import { createClient } from "~/lib/supabase/server";
@@ -45,6 +46,7 @@ const WARMUP_TOPIC = "why humans need sleep";
  * every error path returns a shape the client can shrug off.
  */
 export async function POST(request: Request) {
+  if (await isAutomated()) return automatedRejected();
   const supabase = await createClient();
   const {
     data: { user },

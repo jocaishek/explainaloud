@@ -8,6 +8,7 @@ import {
 import { AiUnavailableError } from "~/lib/ai/provider";
 import { BANK_TARGET, fillQuestionBank } from "~/lib/ai/question-bank";
 import type { SourceRow } from "~/lib/ai/sources";
+import { automatedRejected, isAutomated } from "~/lib/bot-check";
 import { toPurpose } from "~/lib/purpose";
 import { claimApiCall, RATE_LIMITED_MESSAGE } from "~/lib/rate-limit";
 import { createClient } from "~/lib/supabase/server";
@@ -18,6 +19,7 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ courseId: string }> },
 ) {
+  if (await isAutomated()) return automatedRejected();
   const { courseId } = await params;
   // Sent when the course page rebuilds, so the switch there takes effect on
   // this build. Absent on the first build from /new, where the choice was

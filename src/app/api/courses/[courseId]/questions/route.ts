@@ -8,6 +8,7 @@ import {
   warmQuestionBank,
 } from "~/lib/ai/question-bank";
 import type { GeneratedCourse } from "~/lib/ai/schemas";
+import { automatedRejected, isAutomated } from "~/lib/bot-check";
 import { claimApiCall, RATE_LIMITED_MESSAGE } from "~/lib/rate-limit";
 import { createClient } from "~/lib/supabase/server";
 
@@ -69,6 +70,7 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ courseId: string }> },
 ) {
+  if (await isAutomated()) return automatedRejected();
   const { courseId } = await params;
   const supabase = await createClient();
 
